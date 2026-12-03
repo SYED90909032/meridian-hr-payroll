@@ -19,14 +19,16 @@ export default function People() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
   const [adding, setAdding] = useState(false);
-  const list = useAsync(() => get<{ employees: EmployeeRow[]; total: number }>(`/people/employees?limit=100${q ? '&q=' + encodeURIComponent(q) : ''}${status ? '&status=' + status : ''}`), [q, status]);
+  const [page, setPage] = useState(0);
+  const pageSize = 100;
+  const list = useAsync(() => get<{ employees: EmployeeRow[]; total: number }>(`/people/employees?limit=${pageSize}&offset=${page * pageSize}${q ? '&q=' + encodeURIComponent(q) : ''}${status ? '&status=' + status : ''}`), [q, status, page]);
   const units = useAsync(() => get<{ units: Array<{ id: string; name: string; code: string }> }>('/people/org'), []);
   const people = useAsync(() => get<{ employees: EmployeeRow[] }>('/people/employees?limit=200&status=active'), []);
   return (
     <>
       <PageHead title="Directory" sub={list.data ? `${list.data.total} ${list.data.total === 1 ? 'person' : 'people'}` : undefined}>
-        <input className="input search" placeholder="Search name, number or title" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search people" />
-        <select className="input" style={{ width: 140 }} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status filter">
+        <input className="input search" placeholder="Search name, number or title" value={q} onChange={(e) => { setPage(0); setQ(e.target.value); }} aria-label="Search people" />
+        <select className="input" style={{ width: 140 }} value={status} onChange={(e) => { setPage(0); setStatus(e.target.value); }} aria-label="Status filter">
           <option value="">All statuses</option><option value="active">Active</option><option value="on_leave">On leave</option><option value="terminated">Terminated</option>
         </select>
         {can('people.write') && <button className="btn primary" onClick={() => setAdding(true)}>Add person</button>}
@@ -48,6 +50,11 @@ export default function People() {
           </Table>
         ) : <Empty title="Nobody found">Try a different search.</Empty>}
       </Card>
+      {list.data && list.data.total > pageSize && <nav aria-label="Directory pages" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 16 }}>
+        <button className="btn" disabled={page === 0 || list.loading} onClick={() => setPage(p => p - 1)}>Previous page</button>
+        <span aria-live="polite">Page {page + 1} of {Math.ceil(list.data.total / pageSize)}</span>
+        <button className="btn" disabled={(page + 1) * pageSize >= list.data.total || list.loading} onClick={() => setPage(p => p + 1)}>Next page</button>
+      </nav>}
       {adding && <AddPerson units={units.data?.units ?? []} people={people.data?.employees ?? []} onClose={() => setAdding(false)} onDone={(id) => { toast('Person added'); nav(`/people/${id}`); }} />}
     </>
   );

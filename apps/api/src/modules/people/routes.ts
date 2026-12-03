@@ -45,7 +45,7 @@ export function registerPeopleRoutes(svc: Services): void {
       if (query.status) { args.push(query.status); where.push(`e.status = $${args.length}`); }
       if (query.orgUnitId) { args.push(query.orgUnitId); where.push(`e.org_unit_id in (select app.org_descendants(e.tenant_id, $${args.length}))`); }
       args.push(query.limit, query.offset);
-      const sql = `select ${EMP_COLS}, count(*) over()::int as total from ${EMP_FROM} ${where.length ? 'where ' + where.join(' and ') : ''} order by e.last_name, e.first_name limit $${args.length - 1} offset $${args.length}`;
+      const sql = `select ${EMP_COLS}, count(*) over()::int as total from ${EMP_FROM} ${where.length ? 'where ' + where.join(' and ') : ''} order by e.last_name, e.first_name, e.id limit $${args.length - 1} offset $${args.length}`;
       const r = await db.query(sql, args);
       return { employees: r.rows.map(({ total: _t, ...e }) => e), total: r.rows[0]?.total ?? 0 };
     },

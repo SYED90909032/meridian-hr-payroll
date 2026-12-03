@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Each entry says **what** changed, **where** (file path) and, for UI work, **which Spike Admin source** it was modelled on, so a future developer can trace any visual decision back to its reference.
 
 ## [Unreleased]
+### Live demo audit — December 2026
+- Seeded a separate fictional Saffron Coast Logistics tenant with exactly 800 active employees, nine branch units, reporting lines, AED compensation, shift assignments and annual leave balances. `apps/api/scripts/saffron-demo.ts` refuses production, an ambiguous owner or a non-empty tenant; it uses application-role transactions and an audited seed event. Register `saffron-coast-demo` / `owner@saffron-coast.example` first, then run with `DEMO_FIXTURE=saffron-coast-demo` and the demo database configuration. No login password is stored in Git.
+- Fixed the Directory displaying a total of 800 while exposing only the first 100 rows. Added Previous/Next, reset on filtering, and a stable database sort. Chromium verified all eight pages, 800 distinct employee numbers, and a search for E0800 on the live demo.
+
 ### Production-readiness programme (branch `feat/production-readiness`)
 Follows `docs/production-readiness-blueprint.md` phase by phase. Progress is tracked in `docs/production-readiness-progress.md`; decisions and their working defaults in `docs/DECISIONS.md`. Each phase below records **what** changed, **where**, **why/approach**, **how it was verified** and **known limits**. The non-negotiables (fixed route pipeline, forced RLS, append-only audit chain, content-hash-bound approvals, field encryption with crypto-erasure, the L2 live-payment gate) are not weakened by any phase.
 #### Phase 0 and foundations
