@@ -228,15 +228,18 @@ export function registerPeopleRoutes(svc: Services): void {
       const r = await db.query('select national_id_enc, wps_uid_enc, dob::text as dob, phone, address from people.employee_private where employee_id = $1', [id]);
       const row = r.rows[0];
       if (!row) return { private: null };
+      const self = isSelf(p, id);
+      const reveal = query.reveal === '1';
+      if (reveal && !self && !p.perms.has('pii.reveal')) throw forbidden();
+      if (reveal && (!p.stepUpAt || Date.now() - p.stepUpAt.getTime() >= 10 * 60_000)) {
+        throw new HttpError(401, 'step_up_required', 'Confirm your identity to continue');
+      }
       const key = await subjectKey(db, kms, ctx.tenantId, id, false);
       const dec = (b: Buffer | null, col: string) => (b && key ? open(key, b, `${id}:${col}`).toString('utf8') : null);
       const nid = dec(row.national_id_enc, 'national_id');
       const wps = dec(row.wps_uid_enc, 'wps_uid');
-      const self = isSelf(p, id);
-      const reveal = query.reveal === '1';
-      if (reveal && !self && !p.perms.has('pii.reveal')) throw forbidden();
-      if (reveal && !self) await audit('pii.revealed', 'employee', id, { fields: ['national_id', 'wps_uid'] });
-      const mask = (s: string | null) => (s ? (reveal || self ? s : '•'.repeat(Math.max(0, s.length - 4)) + s.slice(-4)) : null);
+      if (reveal) await audit('pii.revealed', 'employee', id, { fields: ['national_id', 'wps_uid'] });
+      const mask = (s: string | null) => (s ? (reveal ? s : '•'.repeat(Math.max(0, s.length - 4)) + s.slice(-4)) : null);
       const erased = !key && (row.national_id_enc || row.wps_uid_enc);
       return { private: { nationalId: mask(nid), wpsUid: mask(wps), dob: row.dob, phone: row.phone, address: row.address, erased: !!erased } };
     },

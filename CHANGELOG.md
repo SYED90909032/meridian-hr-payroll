@@ -7,6 +7,8 @@ Each entry says **what** changed, **where** (file path) and, for UI work, **whic
 
 ## [Unreleased]
 ### Live demo audit — December 2026
+- The [50-feature audit](docs/reviews/2026-12-functional-audit.md) distinguishes runtime failures, static gaps and untested integrations. Live November sandbox calculation processed 800/800 staff; its 1,600 bank/WPS warnings are expected for this fixture. A helpdesk ticket and announcement were created.
+- Enforced recent authentication for deliberate identity reveals, including self; default reads mask identifiers and full reveals are audited. The new stale-session regression and all 29 other people/leave tests pass. Profile edits can clear nullable fields; the pay tab labels superseded revisions. Web build and API typecheck passed; corrected fixture uses the standard yearly leave entitlement key.
 - Seeded a separate fictional Saffron Coast Logistics tenant with exactly 800 active employees, nine branch units, reporting lines, AED compensation, shift assignments and annual leave balances. `apps/api/scripts/saffron-demo.ts` refuses production, an ambiguous owner or a non-empty tenant; it uses application-role transactions and an audited seed event. Register `saffron-coast-demo` / `owner@saffron-coast.example` first, then run with `DEMO_FIXTURE=saffron-coast-demo` and the demo database configuration. No login password is stored in Git.
 - Fixed the Directory displaying a total of 800 while exposing only the first 100 rows. Added Previous/Next, reset on filtering, and a stable database sort. Chromium verified all eight pages, 800 distinct employee numbers, and a search for E0800 on the live demo.
 

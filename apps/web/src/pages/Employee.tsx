@@ -86,7 +86,7 @@ function EditModal({ e, onClose, onDone }: { e: EmployeeRow; onClose: () => void
   const [f, setF] = useState({ jobTitle: e.job_title ?? '', workEmail: e.work_email ?? '' });
   return (
     <FormModal title="Edit details" onClose={onClose} onSubmit={async () => {
-      await api_patch(e.id, { version: e.version, jobTitle: f.jobTitle.trim() || undefined, workEmail: f.workEmail.trim() || undefined });
+      await api_patch(e.id, { version: e.version, jobTitle: f.jobTitle.trim() || null, workEmail: f.workEmail.trim() || null });
       onDone();
     }}>
       <Field label="Job title"><input className="input" value={f.jobTitle} onChange={(x) => setF({ ...f, jobTitle: x.target.value })} maxLength={120} /></Field>
@@ -117,8 +117,8 @@ function PayTab({ id, currency, canWrite }: { id: string; currency: string; canW
     <Card title="Compensation" actions={canWrite && <button className="btn sm primary" onClick={() => setOpen(true)}>Set new pay</button>} flush>
       {h.loading ? <Loading /> : h.error ? <ErrorBox error={h.error} /> : h.data && h.data.history.length ? (
         <Table head={['From', 'Basic', 'Housing', 'Transport', 'Other', 'Reason']}>
-          {h.data.history.filter((x) => !x.superseded_at).map((x) => (
-            <tr key={x.id}><td className="nowrap">{fmtDate(x.valid_from)}{!x.valid_to && <> <Chip tone="ok">current</Chip></>}</td><td className="num">{money(x.basic_minor, currency)}</td><td className="num">{money(x.housing_minor, currency)}</td><td className="num">{money(x.transport_minor, currency)}</td><td className="num">{money(x.other_minor, currency)}</td><td>{x.reason}</td></tr>
+          {h.data.history.map((x) => (
+            <tr key={x.id}><td className="nowrap">{fmtDate(x.valid_from)}{x.superseded_at ? <> <Chip>superseded</Chip></> : !x.valid_to && <> <Chip tone="ok">current</Chip></>}</td><td className="num">{money(x.basic_minor, currency)}</td><td className="num">{money(x.housing_minor, currency)}</td><td className="num">{money(x.transport_minor, currency)}</td><td className="num">{money(x.other_minor, currency)}</td><td>{x.reason}</td></tr>
           ))}
         </Table>
       ) : <Empty title="No compensation on file">You can only see pay you are allowed to see.</Empty>}

@@ -78,6 +78,18 @@ describe('people authorisation', () => {
     const ownerRevealNeedsPerm = await hr.client.get(`/api/v1/people/employees/${id}/private?reveal=1`);
     expect([200, 403]).toContain(ownerRevealNeedsPerm.status);
   });
+  it('masks own identifiers and requires fresh confirmation to reveal them', async () => {
+    await stepUp(b, hr);
+    expect((await hr.client.put(`/api/v1/people/employees/${emp.employeeId}/private`, { wpsUid: 'DEMOSELFWPS12345' })).status).toBe(200);
+    const path = `/api/v1/people/employees/${emp.employeeId}/private`;
+    expect(JSON.stringify((await emp.client.get(path)).body)).not.toContain('DEMOSELFWPS12345');
+    await b.pools.auth.query("update kernel.session set step_up_at = null where user_id = $1", [emp.userId]);
+    const denied = await emp.client.get(path + '?reveal=1');
+    expect(denied.status).toBe(401);
+    expect(denied.body.error.code).toBe('step_up_required');
+    await stepUp(b, emp);
+    expect((await emp.client.get(path + '?reveal=1')).body.private.wpsUid).toBe('DEMOSELFWPS12345');
+  });
   it('rejects unknown fields and bad values (mass assignment, validation)', async () => {
     const r = await hr.client.post('/api/v1/people/employees', { firstName: 'A', lastName: 'B', hireDate: '2025-01-01', tenantId: t.tenantId, status: 'terminated' });
     expect(r.status).toBe(400);
